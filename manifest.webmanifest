@@ -1,0 +1,10 @@
+{
+  "name": "exp moslime",
+  "short_name": "exp moslime",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f5",
+  "theme_color": "#0f5132",
+  "dir": "rtl",
+  "lang": "ar"
+}

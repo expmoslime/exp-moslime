@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f5132" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>exp moslime</title>
+  <style>
+    :root { --bg: #f6f7f5; --card: #fff; --fg: #161a17; --muted: #556; --acc: #0f5132; --done: #5c7a6b; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111412; --card: #1a1f1c; --fg: #eef1ef; --muted: #9aa59f; --acc: #2d8a5e; --done: #3e594c; }
+    }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--fg); }
+    .top, .tabs { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .top { justify-content: space-between; }
+    .tabs button { flex: 1; background: var(--card); color: var(--fg); border: 1px solid #0002; }
+    .tabs button.active { background: var(--acc); color: #fff; border-color: transparent; }
+    .progress { font-size: .9rem; color: var(--muted); margin-bottom: 12px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px #0001; }
+    .text { font-size: 1.25rem; line-height: 2; margin: 0 0 8px; }
+    .meta { font-size: .85rem; color: var(--muted); margin-bottom: 12px; }
+    button { padding: 11px 14px; border: 0; border-radius: 10px; background: var(--acc); color: #fff; font-size: 1rem; cursor: pointer; }
+    .card button { width: 100%; }
+    .done { background: var(--done); }
+    .ghost { background: transparent; color: var(--muted); border: 1px solid #8884; font-size: .85rem; padding: 6px 10px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1 style="font-size:1.25rem;margin:0">exp moslime</h1>
+    <button class="ghost" id="resetBtn">تصفير اليوم</button>
+  </div>
+
+  <div class="tabs">
+    <button data-cat="morning" class="active">الصباح</button>
+    <button data-cat="evening">المساء</button>
+    <button data-cat="relief">عند الضيق</button>
+  </div>
+
+  <div class="progress" id="progress"></div>
+  <div id="list"></div>
+
+  <script>
+    const key = "exp_moslime_v2";
+    const today = new Date().toLocaleDateString("en-CA");
+    const store = JSON.parse(localStorage.getItem(key) || "{}");
+    store[today] = store[today] || {};
+
+    let items = [];
+    let currentCat = "morning";
+
+    function save() {
+      localStorage.setItem(key, JSON.stringify(store));
+    }
+
+    function render() {
+      const visible = items.filter((x) => x.cat === currentCat);
+      const finished = visible.filter((x) => (store[today][x.id] || 0) >= x.target).length;
+      document.getElementById("progress").textContent = `أنجزت ${finished} من ${visible.length}`;
+
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      for (const item of visible) {
+        const count = store[today][item.id] || 0;
+        const done = count >= item.target;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <p class="text">${item.text}</p>
+          <div class="meta">${item.source}</div>
+          <button class="${done ? "done" : ""}">${done ? "تم" : `${count} / ${item.target}`}</button>
+        `;
+        card.querySelector("button").onclick = () => {
+          if (done) return;
+          store[today][item.id] = count + 1;
+          if (navigator.vibrate) navigator.vibrate(15);
+          save();
+          render();
+        };
+        list.appendChild(card);
+      }
+    }
+
+    document.querySelectorAll(".tabs button").forEach((btn) => {
+      btn.onclick = () => {
+        currentCat = btn.dataset.cat;
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b === btn));
+        render();
+      };
+    });
+
+    document.getElementById("resetBtn").onclick = () => {
+      store[today] = {};
+      save();
+      render();
+    };
+
+    fetch("adhkar.json")
+      .then((r) => r.json())
+      .then((data) => {
+        items = data;
+        render();
+      });
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  </script>
+</body>
+</html>
