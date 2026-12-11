@@ -1,9 +1,9 @@
-const key = "exp_moslime_v2", fontKey = "exp_moslime_fs", wirdKey = "exp_moslime_wird", locKey = "exp_moslime_loc", tasbihKey = "exp_moslime_tasbih";
+const key = "exp_moslime_v2", fontKey = "exp_moslime_fs", locKey = "exp_moslime_loc", tasbihKey = "exp_moslime_tasbih", quranLastKey = "exp_moslime_q_last";
 const today = new Date().toLocaleDateString("en-CA");
 const store = JSON.parse(localStorage.getItem(key) || "{}");
 store[today] = store[today] || {};
 
-let fontSize = Number(localStorage.getItem(fontKey)) || 20, items = [], currentCat = "morning";
+let fontSize = Number(localStorage.getItem(fontKey)) || 20, items = [], currentCat = "morning", quranLoaded = false;
 
 document.querySelectorAll(".nav button").forEach((btn) => {
   btn.onclick = () => {
@@ -12,13 +12,12 @@ document.querySelectorAll(".nav button").forEach((btn) => {
     btn.classList.add("active");
     document.getElementById(btn.dataset.target).classList.add("active");
     if (btn.dataset.target === "sec-prayers") calcPrayers();
+    if (btn.dataset.target === "sec-quran" && !quranLoaded) initQuran();
   };
 });
 
 function applyFont() { document.documentElement.style.setProperty("--fs", `${fontSize}px`); localStorage.setItem(fontKey, String(fontSize)); }
 function save() { localStorage.setItem(key, JSON.stringify(store)); }
-function saveWird() { localStorage.setItem(wirdKey, JSON.stringify({ surah: surahInput.value.trim(), ayah: Number(ayahInput.value) || "" })); }
-function loadWird() { const w = JSON.parse(localStorage.getItem(wirdKey) || "{}"); surahInput.value = w.surah || ""; ayahInput.value = w.ayah || ""; }
 
 function render() {
   const visible = items.filter((x) => x.cat === currentCat);
@@ -40,14 +39,12 @@ document.querySelectorAll(".tabs button").forEach((btn) => {
   btn.onclick = () => { currentCat = btn.dataset.cat; document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b === btn)); render(); };
 });
 
-surahInput.oninput = saveWird; ayahInput.oninput = saveWird;
-ayahPlus.onclick = () => { ayahInput.value = String((Number(ayahInput.value) || 0) + 1); saveWird(); };
-fontDown.onclick = () => { fontSize = Math.max(16, fontSize - 2); applyFont(); };
-fontUp.onclick = () => { fontSize = Math.min(30, fontSize + 2); applyFont(); };
+fontDown.onclick = qFontDown.onclick = () => { fontSize = Math.max(16, fontSize - 2); applyFont(); };
+fontUp.onclick = qFontUp.onclick = () => { fontSize = Math.min(32, fontSize + 2); applyFont(); };
 resetBtn.onclick = () => { store[today] = {}; save(); render(); };
 
 exportBtn.onclick = () => {
-  const blob = new Blob([JSON.stringify({ progress: store, wird: JSON.parse(localStorage.getItem(wirdKey) || "{}") }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ progress: store, lastSurah: localStorage.getItem(quranLastKey) || "1" }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `exp-moslime-${today}.json`; a.click();
 };
 
@@ -57,11 +54,70 @@ importFile.onchange = async (e) => {
   try {
     const data = JSON.parse(await file.text());
     Object.assign(store, data.progress || data); store[today] = store[today] || {}; save();
-    if (data.wird) { localStorage.setItem(wirdKey, JSON.stringify(data.wird)); loadWird(); }
+    if (data.lastSurah) localStorage.setItem(quranLastKey, String(data.lastSurah));
     render();
   } catch {}
 };
 
+// --- منطق القرآن الكريم (مع تخزين محلي للعمل دون إنترنت) ---
+async function initQuran() {
+  quranLoaded = true;
+  let surahs = JSON.parse(localStorage.getItem("exp_q_list") || "null");
+  if (!surahs) {
+    try {
+      const res = await fetch("https://alquran.cloud");
+      const json = await res.json();
+      surahs = json.data;
+      localStorage.setItem("exp_q_list", JSON.stringify(surahs));
+    } catch {
+      quranBox.textContent = "يرجى الاتصال بالإنترنت مرة واحدة لتحميل فهرس السور.";
+      quranLoaded = false;
+      return;
+    }
+  }
+  surahSelect.innerHTML = surahs.map((s) => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join("");
+  const last = localStorage.getItem(quranLastKey) || "1";
+  surahSelect.value = last;
+  loadSurah(last);
+}
+
+async function loadSurah(num) {
+  num = Number(num);
+  if (num < 1 || num > 114) return;
+  surahSelect.value = String(num);
+  localStorage.setItem(quranLastKey, String(num));
+  const cacheKey = `exp_q_s_${num}`;
+  let data = JSON.parse(localStorage.getItem(cacheKey) || "null");
+
+  if (!data) {
+    quranBox.textContent = "جاري تحميل السورة...";
+    try {
+      const res = await fetch(`https://alquran.cloud{num}/quran-uthmani`);
+      const json = await res.json();
+      data = json.data;
+      localStorage.setItem(cacheKey, JSON.stringify(data));
+    } catch {
+      quranBox.textContent = "هذه السورة غير محفوظة بعد؛ اتصل بالإنترنت لفتحها أول مرة.";
+      return;
+    }
+  }
+
+  surahMeta.textContent = `${data.revelationType === "Meccan" ? "مكية" : "مدنية"} · ${data.numberOfAyahs} آية`;
+  const basmala = (num !== 1 && num !== 9) ? `<div style="text-align:center;color:var(--acc);margin-bottom:12px;font-weight:bold">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>` : "";
+  const ayahsHtml = data.ayahs.map((a) => {
+    let txt = a.text;
+    if (num !== 1 && a.numberInSurah === 1) txt = txt.replace("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ", "");
+    return `${txt} <span class="ayah-num">﴿${a.numberInSurah}﴾</span>`;
+  }).join(" ");
+  quranBox.innerHTML = basmala + ayahsHtml;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+surahSelect.onchange = () => loadSurah(surahSelect.value);
+prevSurah.onclick = () => loadSurah(Number(surahSelect.value) - 1);
+nextSurah.onclick = () => loadSurah(Number(surahSelect.value) + 1);
+
+// --- منطق مواقيت الصلاة ---
 function getTimes(date, lat, lng, tz) {
   const rad = Math.PI / 180, deg = 180 / Math.PI;
   const jd = Math.floor(date.getTime() / 86400000) + 2440587.5;
@@ -123,6 +179,6 @@ tasbihBtn.textContent = tasbihCount;
 tasbihBtn.onclick = () => { tasbihCount++; tasbihBtn.textContent = tasbihCount; localStorage.setItem(tasbihKey, String(tasbihCount)); if (navigator.vibrate) navigator.vibrate(20); };
 tasbihReset.onclick = () => { tasbihCount = 0; tasbihBtn.textContent = "0"; localStorage.setItem(tasbihKey, "0"); };
 
-applyFont(); loadWird();
+applyFont();
 fetch("adhkar.json").then((r) => r.json()).then((data) => { items = data; render(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
