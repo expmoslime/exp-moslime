@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#0f5132" />
   <link rel="manifest" href="manifest.webmanifest" />
   <title>exp moslime</title>
-  <!-- مكتبة حساب المواقيت الفلكية -->
   <script src="https://jsdelivr.net"></script>
   <style>
     :root { --bg: #f6f7f5; --card: #fff; --fg: #161a17; --muted: #556; --acc: #0f5132; --done: #5c7a6b; --fs: 20px; }
@@ -28,15 +27,11 @@
     .done { background: var(--done); }
     .ghost { background: transparent; color: var(--muted); border: 1px solid #8884; font-size: .85rem; padding: 6px 10px; }
     input, select { flex: 1; min-width: 110px; padding: 9px 10px; border-radius: 10px; border: 1px solid #8884; background: var(--bg); color: var(--fg); font-size: .95rem; }
-    
-    /* تنسيق شريط التنقل السفلي */
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid #8883; display: flex; max-width: 540px; margin: 0 auto; padding: 6px 0; z-index: 100; }
     .nav button { flex: 1; background: transparent; color: var(--muted); border-radius: 0; font-size: .9rem; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .nav button.active { color: var(--acc); font-weight: bold; }
     .section { display: none; }
     .section.active { display: block; }
-
-    /* تنسيق المواقيت والسبحة */
     .prayer-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #8882; font-size: 1.05rem; }
     .prayer-row:last-child { border-bottom: 0; }
     .prayer-next { color: var(--acc); font-weight: bold; }
@@ -50,7 +45,6 @@
     <button class="ghost" id="resetBtn">تصفير اليوم</button>
   </div>
 
-  <!-- القسم 1: الأذكار والقرآن -->
   <div id="sec-adhkar" class="section active">
     <div class="tools">
       <button class="ghost" id="fontDown">خط -</button>
@@ -79,12 +73,11 @@
     <div id="list"></div>
   </div>
 
-  <!-- القسم 2: مواقيت الصلاة -->
   <div id="sec-prayers" class="section">
     <div class="card">
       <div class="row" style="justify-content: space-between;">
         <div>
-          <strong id="locName">تيارت، الجزائر (افتراضي)</strong>
+          <strong id="locName">تيارت، الجزائر</strong>
           <div class="meta" id="hijriDate" style="margin:4px 0 0"></div>
         </div>
         <button class="ghost" id="gpsBtn">📍 تحديد موقعي</button>
@@ -96,7 +89,6 @@
     <div class="card" id="prayersList"></div>
   </div>
 
-  <!-- القسم 3: السبحة الإلكترونية -->
   <div id="sec-tasbih" class="section">
     <div class="card" style="text-align: center;">
       <select id="tasbihSelect" style="width: 100%; margin-bottom: 10px; text-align: center;">
@@ -112,7 +104,6 @@
     </div>
   </div>
 
-  <!-- شريط التنقل السفلي -->
   <nav class="nav">
     <button class="active" data-target="sec-adhkar">📖 الأذكار</button>
     <button data-target="sec-prayers">🕌 المواقيت</button>
@@ -134,18 +125,16 @@
     let items = [];
     let currentCat = "morning";
 
-    // التنقل بين الأقسام
-    document.querySelectorAll(".nav button").forEach(btn => {
+    document.querySelectorAll(".nav button").forEach((btn) => {
       btn.onclick = () => {
-        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+        document.querySelectorAll(".nav button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(btn.dataset.target).classList.add("active");
         if (btn.dataset.target === "sec-prayers") calcPrayers();
       };
     });
 
-    // --- منطق الأذكار ---
     function applyFont() {
       document.documentElement.style.setProperty("--fs", `${fontSize}px`);
       localStorage.setItem(fontKey, String(fontSize));
@@ -206,3 +195,9 @@
     surahInput.oninput = saveWird;
     ayahInput.oninput = saveWird;
     ayahPlus.onclick = () => { ayahInput.value = String((Number(ayahInput.value) || 0) + 1); saveWird(); };
+    fontDown.onclick = () => { fontSize = Math.max(16, fontSize - 2); applyFont(); };
+    fontUp.onclick = () => { fontSize = Math.min(30, fontSize + 2); applyFont(); };
+    resetBtn.onclick = () => { store[today] = {}; save(); render(); };
+
+    exportBtn.onclick = () => {
+      const payload = { progress: store, wird: JSON.parse(localStorage.getItem(wirdKey) || "{}") };
