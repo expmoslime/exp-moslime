@@ -1,5 +1,5 @@
-const CACHE = "exp-moslime-v3-2";
-const ASSETS = ["./", "./index.html", "./adhkar.json", "./manifest.webmanifest"];
+const CACHE = "exp-moslime-v4-1";
+const ASSETS = ["./", "./index.html", "./app.js", "./adhkar.json", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
