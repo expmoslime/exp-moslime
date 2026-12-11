@@ -1,4 +1,4 @@
-const CACHE = "exp-moslime-v4-2";
+const CACHE = "exp-moslime-v5-0";
 const ASSETS = ["./", "./index.html", "./app.js", "./adhkar.json", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
