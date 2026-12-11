@@ -7,29 +7,48 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <title>exp moslime</title>
   <style>
-    :root { --bg: #f6f7f5; --card: #fff; --fg: #161a17; --muted: #556; --acc: #0f5132; --done: #5c7a6b; }
+    :root { --bg: #f6f7f5; --card: #fff; --fg: #161a17; --muted: #556; --acc: #0f5132; --done: #5c7a6b; --fs: 20px; }
     @media (prefers-color-scheme: dark) {
       :root { --bg: #111412; --card: #1a1f1c; --fg: #eef1ef; --muted: #9aa59f; --acc: #2d8a5e; --done: #3e594c; }
     }
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--fg); }
-    .top, .tabs { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    body { font-family: system-ui, sans-serif; max-width: 540px; margin: 0 auto; padding: 16px; background: var(--bg); color: var(--fg); }
+    .top, .tabs, .tools, .row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
     .top { justify-content: space-between; }
     .tabs button { flex: 1; background: var(--card); color: var(--fg); border: 1px solid #0002; }
     .tabs button.active { background: var(--acc); color: #fff; border-color: transparent; }
     .progress { font-size: .9rem; color: var(--muted); margin-bottom: 12px; }
     .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px #0001; }
-    .text { font-size: 1.25rem; line-height: 2; margin: 0 0 8px; }
+    .text { font-size: var(--fs); line-height: 2; margin: 0 0 8px; }
     .meta { font-size: .85rem; color: var(--muted); margin-bottom: 12px; }
     button { padding: 11px 14px; border: 0; border-radius: 10px; background: var(--acc); color: #fff; font-size: 1rem; cursor: pointer; }
-    .card button { width: 100%; }
+    .actions { display: flex; gap: 8px; }
+    .actions .countBtn { flex: 1; }
     .done { background: var(--done); }
     .ghost { background: transparent; color: var(--muted); border: 1px solid #8884; font-size: .85rem; padding: 6px 10px; }
+    input { flex: 1; min-width: 110px; padding: 9px 10px; border-radius: 10px; border: 1px solid #8884; background: var(--bg); color: var(--fg); font-size: .95rem; }
   </style>
 </head>
 <body>
   <div class="top">
     <h1 style="font-size:1.25rem;margin:0">exp moslime</h1>
     <button class="ghost" id="resetBtn">تصفير اليوم</button>
+  </div>
+
+  <div class="tools">
+    <button class="ghost" id="fontDown">خط -</button>
+    <button class="ghost" id="fontUp">خط +</button>
+    <button class="ghost" id="exportBtn">تصدير</button>
+    <button class="ghost" id="importBtn">استيراد</button>
+    <input type="file" id="importFile" accept="application/json" hidden />
+  </div>
+
+  <div class="card">
+    <div class="meta" style="margin-bottom:8px">ورد القرآن (آخر موضع)</div>
+    <div class="row" style="margin-bottom:0">
+      <input id="surahInput" placeholder="السورة (مثل: البقرة)" />
+      <input id="ayahInput" type="number" min="1" placeholder="الآية" />
+      <button class="ghost" id="ayahPlus">+1</button>
+    </div>
   </div>
 
   <div class="tabs">
@@ -43,15 +62,36 @@
 
   <script>
     const key = "exp_moslime_v2";
+    const fontKey = "exp_moslime_fs";
+    const wirdKey = "exp_moslime_wird";
     const today = new Date().toLocaleDateString("en-CA");
     const store = JSON.parse(localStorage.getItem(key) || "{}");
     store[today] = store[today] || {};
 
+    let fontSize = Number(localStorage.getItem(fontKey)) || 20;
     let items = [];
     let currentCat = "morning";
 
+    function applyFont() {
+      document.documentElement.style.setProperty("--fs", `${fontSize}px`);
+      localStorage.setItem(fontKey, String(fontSize));
+    }
+
     function save() {
       localStorage.setItem(key, JSON.stringify(store));
+    }
+
+    function saveWird() {
+      localStorage.setItem(wirdKey, JSON.stringify({
+        surah: surahInput.value.trim(),
+        ayah: Number(ayahInput.value) || ""
+      }));
+    }
+
+    function loadWird() {
+      const w = JSON.parse(localStorage.getItem(wirdKey) || "{}");
+      surahInput.value = w.surah || "";
+      ayahInput.value = w.ayah || "";
     }
 
     function render() {
@@ -68,13 +108,22 @@
         card.className = "card";
         card.innerHTML = `
           <p class="text">${item.text}</p>
-          <div class="meta">${item.source}</div>
-          <button class="${done ? "done" : ""}">${done ? "تم" : `${count} / ${item.target}`}</button>
+          <div class="meta">${item.source}${item.note ? ` · ${item.note}` : ""}</div>
+          <div class="actions">
+            <button class="countBtn ${done ? "done" : ""}">${done ? "تم" : `${count} / ${item.target}`}</button>
+            <button class="ghost undoBtn" ${count === 0 ? "disabled" : ""}>-1</button>
+          </div>
         `;
-        card.querySelector("button").onclick = () => {
+        card.querySelector(".countBtn").onclick = () => {
           if (done) return;
           store[today][item.id] = count + 1;
           if (navigator.vibrate) navigator.vibrate(15);
+          save();
+          render();
+        };
+        card.querySelector(".undoBtn").onclick = () => {
+          if (count <= 0) return;
+          store[today][item.id] = count - 1;
           save();
           render();
         };
@@ -90,19 +139,51 @@
       };
     });
 
-    document.getElementById("resetBtn").onclick = () => {
-      store[today] = {};
-      save();
-      render();
+    surahInput.oninput = saveWird;
+    ayahInput.oninput = saveWird;
+    ayahPlus.onclick = () => {
+      ayahInput.value = String((Number(ayahInput.value) || 0) + 1);
+      saveWird();
     };
 
-    fetch("adhkar.json")
-      .then((r) => r.json())
-      .then((data) => {
-        items = data;
-        render();
-      });
+    fontDown.onclick = () => { fontSize = Math.max(16, fontSize - 2); applyFont(); };
+    fontUp.onclick = () => { fontSize = Math.min(30, fontSize + 2); applyFont(); };
+    resetBtn.onclick = () => { store[today] = {}; save(); render(); };
 
+    exportBtn.onclick = () => {
+      const payload = {
+        progress: store,
+        wird: JSON.parse(localStorage.getItem(wirdKey) || "{}")
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `exp-moslime-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    importBtn.onclick = () => importFile.click();
+    importFile.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const importedProgress = data.progress || data;
+        Object.assign(store, importedProgress);
+        store[today] = store[today] || {};
+        save();
+        if (data.wird) {
+          localStorage.setItem(wirdKey, JSON.stringify(data.wird));
+          loadWird();
+        }
+        render();
+      } catch {}
+    };
+
+    applyFont();
+    loadWird();
+    fetch("adhkar.json").then((r) => r.json()).then((data) => { items = data; render(); });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
   </script>
 </body>
