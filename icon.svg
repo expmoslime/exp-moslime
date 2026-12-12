@@ -1,1 +1,24 @@
+<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#146b56"/>
+      <stop offset="100%" stop-color="#05261e"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5e6b3"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#aa821c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+  <rect x="22" y="22" width="468" height="468" rx="96" fill="none" stroke="url(#gold)" stroke-width="6" opacity="0.65"/>
+  <path d="M256 95 C235 120 225 135 225 150 L287 150 C287 135 277 120 256 95 Z" fill="url(#gold)"/>
+  <path d="M256 155 C185 195 160 245 160 295 L352 295 C352 245 327 195 256 155 Z" fill="url(#gold)"/>
+  <rect x="135" y="305" width="242" height="95" rx="12" fill="url(#gold)"/>
+  <path d="M225 400 L225 345 A31 31 0 0 1 287 345 L287 400 Z" fill="#05261e"/>
+  <rect x="102" y="210" width="22" height="190" rx="6" fill="url(#gold)"/>
+  <path d="M113 185 L100 210 L126 210 Z" fill="url(#gold)"/>
+  <rect x="388" y="210" width="22" height="190" rx="6" fill="url(#gold)"/>
+  <path d="M399 185 L386 210 L412 210 Z" fill="url(#gold)"/>
+</svg>
 
