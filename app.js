@@ -6,7 +6,6 @@ const mutes = JSON.parse(localStorage.getItem(muteKey) || "{}");
 
 let fontSize = Number(localStorage.getItem(fontKey)) || 20, items = [], currentCat = "morning", quranLoaded = false, qiblaAngle = 104;
 
-// التنقل بين الأقسام الخمسة
 document.querySelectorAll(".nav button").forEach((btn) => {
   btn.onclick = () => {
     document.querySelectorAll(".nav button").forEach((b) => b.classList.remove("active"));
@@ -18,7 +17,6 @@ document.querySelectorAll(".nav button").forEach((btn) => {
   };
 });
 
-// --- الساعة الحية والعدّاد التنازلي ومواقيت الصلاة ---
 function getTimes(date, lat, lng, tz) {
   const rad = Math.PI / 180, deg = 180 / Math.PI;
   const jd = Math.floor(date.getTime() / 86400000) + 2440587.5;
@@ -112,7 +110,6 @@ function updateHeroAndPrayers() {
     });
   }
 }
-
 gpsBtn.onclick = () => {
   if (!navigator.geolocation) return alert("المتصفح لا يدعم تحديد الموقع");
   locName.textContent = "جاري التحديد...";
@@ -126,7 +123,6 @@ gpsBtn.onclick = () => {
   });
 };
 
-// --- منطق الأذكار ---
 function applyFont() { document.documentElement.style.setProperty("--fs", `${fontSize}px`); localStorage.setItem(fontKey, String(fontSize)); }
 function save() { localStorage.setItem(key, JSON.stringify(store)); }
 
@@ -154,7 +150,6 @@ fontDown.onclick = qFontDown.onclick = () => { fontSize = Math.max(16, fontSize 
 fontUp.onclick = qFontUp.onclick = () => { fontSize = Math.min(32, fontSize + 2); applyFont(); };
 resetBtn.onclick = () => { store[today] = {}; save(); render(); };
 
-// --- منطق القرآن الكريم ---
 async function initQuran() {
   quranLoaded = true;
   let surahs = JSON.parse(localStorage.getItem("exp_q_list") || "null");
@@ -171,46 +166,77 @@ async function initQuran() {
     }
   }
   surahSelect.innerHTML = surahs.map((s) => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join("");
-  const last = localStorage.getItem(quranLastKey) || "1";
-  surahSelect.value = last;
+  const last = Number(localStorage.getItem(quranLastKey)) || 1;
+  surahSelect.value = String(last);
   loadSurah(last);
 }
 
 async function loadSurah(num) {
-  num = Number(num);
-  if (num < 1 || num > 114) return;
-  surahSelect.value = String(num);
   localStorage.setItem(quranLastKey, String(num));
+  quranBox.textContent = "جاري تحميل الآيات...";
   const cacheKey = `exp_q_s_${num}`;
   let data = JSON.parse(localStorage.getItem(cacheKey) || "null");
-
   if (!data) {
-    quranBox.textContent = "جاري تحميل السورة...";
     try {
       const res = await fetch(`https://alquran.cloud{num}/quran-uthmani`);
       const json = await res.json();
       data = json.data;
       localStorage.setItem(cacheKey, JSON.stringify(data));
     } catch {
-      quranBox.textContent = "هذه السورة غير محفوظة بعد؛ اتصل بالإنترنت لفتحها أول مرة.";
+      quranBox.textContent = "تعذر تحميل السورة، تأكد من الاتصال بالإنترنت.";
       return;
     }
   }
-
-  surahMeta.textContent = `${data.revelationType === "Meccan" ? "مكية" : "مدنية"} · ${data.numberOfAyahs} آية`;
-  const basmala = (num !== 1 && num !== 9) ? `<div style="text-align:center;color:var(--emerald);margin-bottom:12px;font-weight:bold">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>` : "";
-  const ayahsHtml = data.ayahs.map((a) => {
-    let txt = a.text;
-    if (num !== 1 && a.numberInSurah === 1) txt = txt.replace("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ", "");
-    return `${txt} <span class="ayah-num">﴿${a.numberInSurah}﴾</span>`;
-  }).join(" ");
-  quranBox.innerHTML = basmala + ayahsHtml;
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  surahMeta.textContent = `${data.revelationType === "Meccan" ? "مكية" : "مدنية"} · عدد آياتها: ${data.numberOfAyahs}`;
+  quranBox.innerHTML = data.ayahs.map((a) => `${a.text} <span class="ayah-num">﴿${a.numberInSurah}﴾</span>`).join(" ");
 }
 
-surahSelect.onchange = () => loadSurah(surahSelect.value);
-prevSurah.onclick = () => loadSurah(Number(surahSelect.value) - 1);
-nextSurah.onclick = () => loadSurah(Number(surahSelect.value) + 1);
+surahSelect.onchange = () => loadSurah(Number(surahSelect.value));
+prevSurah.onclick = () => { const n = Math.max(1, Number(surahSelect.value) - 1); surahSelect.value = String(n); loadSurah(n); };
+nextSurah.onclick = () => { const n = Math.min(114, Number(surahSelect.value) + 1); surahSelect.value = String(n); loadSurah(n); };
 
-// --- منطق السبحة ---
 let tasbihCount = Number(localStorage.getItem(tasbihKey)) || 0;
+tasbihBtn.textContent = String(tasbihCount);
+tasbihBtn.onclick = () => {
+  tasbihCount++;
+  tasbihBtn.textContent = String(tasbihCount);
+  localStorage.setItem(tasbihKey, String(tasbihCount));
+  if (navigator.vibrate) navigator.vibrate(15);
+};
+tasbihReset.onclick = () => {
+  tasbihCount = 0;
+  tasbihBtn.textContent = "0";
+  localStorage.setItem(tasbihKey, "0");
+};
+
+function initQibla() {
+  const savedLoc = JSON.parse(localStorage.getItem(locKey) || '{"lat":35.371,"lng":1.317}');
+  const rad = Math.PI / 180;
+  const lat1 = savedLoc.lat * rad, lon1 = savedLoc.lng * rad;
+  const lat2 = 21.4225 * rad, lon2 = 39.8262 * rad;
+  const y = Math.sin(lon2 - lon1) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(lon2 - lon1);
+  qiblaAngle = Math.round(((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360);
+  qiblaDeg.textContent = `زاوية القبلة: ${qiblaAngle}°`;
+  qiblaArrow.style.transform = `rotate(${qiblaAngle}deg)`;
+
+  window.addEventListener("deviceorientationabsolute", (e) => {
+    if (e.alpha !== null) {
+      const heading = 360 - e.alpha;
+      qiblaArrow.style.transform = `rotate(${qiblaAngle - heading}deg)`;
+    }
+  });
+}
+
+applyFont();
+updateHeroAndPrayers();
+setInterval(updateHeroAndPrayers, 1000);
+
+fetch("adhkar.json")
+  .then((r) => r.json())
+  .then((data) => { items = data; render(); })
+  .catch(() => { list.innerHTML = '<div class="card">تعذر تحميل الأذكار</div>'; });
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
