@@ -55,6 +55,33 @@ function updateHeroAndPrayers() {
   locName.textContent = savedLoc.name;
 
   const now = new Date();
+  // --- بطاقة إشراقة اليوم المتجددة ---
+const dailyWisdoms = [
+  { text: "﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾", source: "سورة الرعد · آية 28" },
+  { text: "«كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ»", source: "رواه البخاري ومسلم" },
+  { text: "﴿ فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴾", source: "سورة الشرح · آية 5-6" },
+  { text: "«مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»", source: "رواه مسلم" },
+  { text: "﴿ وَقُل رَّبِّ زِدْنِي عِلْمًا ﴾", source: "سورة طه · آية 114" },
+  { text: "«أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ»", source: "رواه البخاري ومسلم" },
+  { text: "﴿ رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ ﴾", source: "سورة البقرة · آية 201" }
+];
+
+(function initDailyWisdom() {
+  const boxText = document.getElementById("dailyWisdomText");
+  const boxSource = document.getElementById("dailyWisdomSource");
+  const copyBtn = document.getElementById("copyWisdomBtn");
+  if (!boxText) return;
+  const dayIndex = Math.floor(Date.now() / 86400000) % dailyWisdoms.length;
+  const item = dailyWisdoms[dayIndex];
+  boxText.textContent = item.text;
+  boxSource.textContent = item.source;
+  copyBtn.onclick = () => {
+    navigator.clipboard.writeText(`${item.text}\n(${item.source}) - تطبيق exp moslime`);
+    copyBtn.textContent = "✅ تم النسخ";
+    setTimeout(() => { copyBtn.textContent = "📋 نسخ"; }, 2000);
+  };
+})();
+
   liveClock.textContent = now.toLocaleTimeString("en-GB", { hour12: false });
 
   try {
