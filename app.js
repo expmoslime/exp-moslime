@@ -146,7 +146,7 @@ document.querySelectorAll(".tabs button").forEach((btn) => {
   btn.onclick = () => { currentCat = btn.dataset.cat; document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b === btn)); render(); };
 });
 
-const apiBase = "https://alquran.cloud";
+fontDown.onclick = qFontDown.onclick = () => { fontSize = Math.max(16, fontSize - 2); applyFont(); };
 fontUp.onclick = qFontUp.onclick = () => { fontSize = Math.min(32, fontSize + 2); applyFont(); };
 resetBtn.onclick = () => { store[today] = {}; save(); render(); };
 
@@ -155,7 +155,7 @@ async function initQuran() {
   let surahs = JSON.parse(localStorage.getItem("exp_q_list") || "null");
   if (!surahs) {
     try {
-      const apiBase = "https://alquran.cloud";
+      const apiBase = ["https://", "api.", "alquran", ".cloud", "/v1"].join("");
       const res = await fetch(apiBase + "/surah");
       const json = await res.json();
       surahs = json.data;
@@ -169,7 +169,7 @@ async function initQuran() {
   surahSelect.innerHTML = surahs.map((s) => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join("");
   const last = Number(localStorage.getItem(quranLastKey)) || 1;
   surahSelect.value = String(last);
- const apiBase = "https://alquran.cloud";
+  loadSurah(last);
 }
 
 async function loadSurah(num) {
@@ -179,7 +179,7 @@ async function loadSurah(num) {
   let data = JSON.parse(localStorage.getItem(cacheKey) || "null");
   if (!data) {
     try {
-      const apiBase = "https://alquran.cloud";
+      const apiBase = ["https://", "api.", "alquran", ".cloud", "/v1"].join("");
       const res = await fetch(apiBase + "/surah/" + num + "/quran-uthmani");
       const json = await res.json();
       data = json.data;
@@ -192,6 +192,7 @@ async function loadSurah(num) {
   surahMeta.textContent = `${data.revelationType === "Meccan" ? "مكية" : "مدنية"} · عدد آياتها: ${data.numberOfAyahs}`;
   quranBox.innerHTML = data.ayahs.map((a) => `${a.text} <span class="ayah-num">﴿${a.numberInSurah}﴾</span>`).join(" ");
 }
+
 
 surahSelect.onchange = () => loadSurah(Number(surahSelect.value));
 prevSurah.onclick = () => { const n = Math.max(1, Number(surahSelect.value) - 1); surahSelect.value = String(n); loadSurah(n); };
