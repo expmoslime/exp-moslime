@@ -1,4 +1,4 @@
-const CACHE = "exp-moslime-v8-1";
+const CACHE = "zad-al-muslim-v1-0";
 const ASSETS = ["./", "./index.html", "./app.js", "./adhkar.json", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
