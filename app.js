@@ -146,7 +146,7 @@ document.querySelectorAll(".tabs button").forEach((btn) => {
   btn.onclick = () => { currentCat = btn.dataset.cat; document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b === btn)); render(); };
 });
 
-fontDown.onclick = qFontDown.onclick = () => { fontSize = Math.max(16, fontSize - 2); applyFont(); };
+const apiBase = "https://alquran.cloud";
 fontUp.onclick = qFontUp.onclick = () => { fontSize = Math.min(32, fontSize + 2); applyFont(); };
 resetBtn.onclick = () => { store[today] = {}; save(); render(); };
 
@@ -169,7 +169,7 @@ async function initQuran() {
   surahSelect.innerHTML = surahs.map((s) => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join("");
   const last = Number(localStorage.getItem(quranLastKey)) || 1;
   surahSelect.value = String(last);
-  loadSurah(last);
+ const apiBase = "https://alquran.cloud";
 }
 
 async function loadSurah(num) {
