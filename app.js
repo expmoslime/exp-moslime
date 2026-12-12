@@ -41,46 +41,47 @@ function getTimes(date, lat, lng, tz) {
     asr: dhuhr + sunAngle(asrAlt),
     maghrib: dhuhr + sunAngle(-0.833),
     isha: dhuhr + sunAngle(-17)
-  };
+async function initQuran() {
+  quranLoaded = true;
+  let surahs = JSON.parse(localStorage.getItem("exp_q_list") || "null");
+  if (!surahs) {
+    try {
+      const res = await fetch("https://alquran.cloud");
+      const json = await res.json();
+      surahs = json.data;
+      localStorage.setItem("exp_q_list", JSON.stringify(surahs));
+    } catch {
+      quranBox.textContent = "يرجى الاتصال بالإنترنت مرة واحدة لتحميل فهرس السور.";
+      quranLoaded = false;
+      return;
+    }
+  }
+  surahSelect.innerHTML = surahs.map((s) => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join("");
+  const last = Number(localStorage.getItem(quranLastKey)) || 1;
+  surahSelect.value = String(last);
+  loadSurah(last);
 }
 
-function fmtHours(h) {
-  h = (h + 24) % 24;
-  const hrs = Math.floor(h), mins = Math.round((h - hrs) * 60);
-  return `${String(mins === 60 ? (hrs + 1) % 24 : hrs).padStart(2, "0")}:${String(mins === 60 ? 0 : mins).padStart(2, "0")}`;
+async function loadSurah(num) {
+  localStorage.setItem(quranLastKey, String(num));
+  quranBox.textContent = "جاري تحميل الآيات...";
+  const cacheKey = `exp_q_s_${num}`;
+  let data = JSON.parse(localStorage.getItem(cacheKey) || "null");
+  if (!data) {
+    try {
+      const res = await fetch(`https://alquran.cloud{num}/quran-uthmani`);
+      const json = await res.json();
+      data = json.data;
+      localStorage.setItem(cacheKey, JSON.stringify(data));
+    } catch {
+      quranBox.textContent = "تعذر تحميل السورة، تأكد من الاتصال بالإنترنت.";
+      return;
+    }
+  }
+  surahMeta.textContent = `${data.revelationType === "Meccan" ? "مكية" : "مدنية"} · عدد آياتها: ${data.numberOfAyahs}`;
+  quranBox.innerHTML = data.ayahs.map((a) => `${a.text} <span class="ayah-num">﴿${a.numberInSurah}﴾</span>`).join(" ");
 }
 
-function updateHeroAndPrayers() {
-  const savedLoc = JSON.parse(localStorage.getItem(locKey) || '{"lat":35.371,"lng":1.317,"name":"تيارت"}');
-  locName.textContent = savedLoc.name;
-
-  const now = new Date();
-  liveClock.textContent = now.toLocaleTimeString("en-GB", { hour12: false });
-
-  try {
-    hijriDate.textContent = new Intl.DateTimeFormat("ar-SA-u-ca-islamic", { day: "numeric", month: "long", year: "numeric" }).format(now);
-    gregDate.textContent = new Intl.DateTimeFormat("ar-DZ", { weekday: "long", day: "numeric", month: "long" }).format(now);
-  } catch {}
-
-  const tz = -now.getTimezoneOffset() / 60;
-  const times = getTimes(now, savedLoc.lat, savedLoc.lng, tz);
-  const curH = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
-
-  const listData = [
-    { key: "fajr", name: "الفجر", icon: "🌅" },
-    { key: "sunrise", name: "الشروق", icon: "☀️" },
-    { key: "dhuhr", name: "الظهر", icon: "🌞" },
-    { key: "asr", name: "العصر", icon: "🌤️" },
-    { key: "maghrib", name: "المغرب", icon: "🌇" },
-    { key: "isha", name: "العشاء", icon: "🌙" }
-  ];
-
-  let nextItem = listData.find((p) => times[p.key] > curH);
-  let diffH = nextItem ? (times[nextItem.key] - curH) : ((24 - curH) + times.fajr);
-  if (!nextItem) nextItem = listData[0];
-
-  nextLabel.textContent = `الصلاة القادمة (${nextItem.name}) بعد`;
-  const totalSec = Math.max(0, Math.floor(diffH * 3600));
   const ch = Math.floor(totalSec / 3600), cm = Math.floor((totalSec % 3600) / 60), cs = totalSec % 60;
   countdown.textContent = `${String(ch).padStart(2, "0")}:${String(cm).padStart(2, "0")}:${String(cs).padStart(2, "0")}`;
 
